@@ -1,41 +1,34 @@
+require('dotenv').config();
 const esService = require('./esService');
 const client = require('./elastic');
 
 async function verify() {
-    console.log('--- Verifying Elasticsearch Implementation ---');
+  console.log('--- Verifying Elasticsearch Setup ---');
 
-    try {
-        // 1. Test Client Connection
-        console.log('Testing connection...');
-        const info = await client.info();
-        console.log(`Connected to Elasticsearch version: ${info.version.number}`);
+  try {
+    const info = await client.info();
+    console.log(`Connected. Elasticsearch version: ${info.version.number}`);
 
-        // 2. Test Alias Logic
-        console.log('\nChecking index alias...');
-        const aliasExists = await client.indices.existsAlias({ name: 'gates_index' });
-        if (aliasExists) {
-            const aliasInfo = await client.indices.getAlias({ name: 'gates_index' });
-            console.log('Alias "gates_index" points to:', Object.keys(aliasInfo));
-        } else {
-            console.log('Alias "gates_index" does not exist yet. This is expected if /create-index has not been called.');
-        }
+    const aliasExists = await client.indices.existsAlias({ name: 'gates_index' });
+    if (aliasExists) {
+      const aliasInfo = await client.indices.getAlias({ name: 'gates_index' });
+      console.log('Alias "gates_index" → indices:', Object.keys(aliasInfo));
 
-        // 3. Test Service Search (if index exists)
-        if (aliasExists) {
-            console.log('\nTesting service search...');
-            try {
-                const results = await esService.searchGates('test', null, 1);
-                console.log(`Search successful, returned ${results.length} results.`);
-            } catch (e) {
-                console.log('Search failed (might be empty index):', e.message);
-            }
-        }
-
-        console.log('\n--- Verification Script Completed ---');
-    } catch (err) {
-        console.error('\nVerification failed:', err);
-        process.exit(1);
+      try {
+        const results = await esService.searchGates('test', 1);
+        console.log(`Search OK — ${results.length} result(s) returned.`);
+      } catch (err) {
+        console.warn('Search failed (possibly empty index):', err.message);
+      }
+    } else {
+      console.log('Alias "gates_index" does not exist. Run POST /create-index first.');
     }
+
+    console.log('--- Verification complete ---');
+  } catch (err) {
+    console.error('Verification failed:', err);
+    process.exit(1);
+  }
 }
 
 verify();
