@@ -15,9 +15,8 @@ const esService = {
           query,
           fields: ['project_name_in_english', 'project_name_in_nepali'],
           fuzziness: 'AUTO',
-          type: 'best_fields',  // better for short queries
-          operator: 'or',        // 'or' allows partial matches, 'and' is too strict
-          minimum_should_match: '1',  // at least one term should match
+          prefix_length: 2,   // first 2 chars must match exactly — prevents काम → नाम
+          operator: 'and',    // all terms must appear (relevant for multi-word queries)
         },
       },
     });
@@ -60,27 +59,12 @@ const esService = {
           number_of_shards: 1,
           number_of_replicas: 1,
           refresh_interval: '30s',
-          analysis: {
-            analyzer: {
-              nepali_analyzer: {
-                type: 'custom',
-                tokenizer: 'standard',
-                filter: ['lowercase', 'nepali_normalization', 'stop']
-              }
-            }
-          }
         },
         mappings: {
           properties: {
             id: { type: 'integer' },
-            project_name_in_english: { 
-              type: 'text',
-              analyzer: 'standard'
-            },
-            project_name_in_nepali: { 
-              type: 'text',
-              analyzer: 'nepali_analyzer'  // better for Nepali text
-            },
+            project_name_in_english: { type: 'text' },
+            project_name_in_nepali: { type: 'text' },
           },
         },
       },
